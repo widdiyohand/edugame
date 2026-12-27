@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Lari Kata · Mode demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/css/permainan.css">
+<style>
+  #layar { position: fixed; inset: 0; display: flex; padding: 20px 16px; overflow: auto; background: linear-gradient(180deg, rgba(29, 78, 216, .18), rgba(20, 16, 48, .55)); z-index: 5; }
+  #layar[hidden] { display: none; }
+  #layar .kartu { margin: auto; }
+</style>
+</head>
+<body>
+<div id="wadah" class="lk-wadah"></div>
+<div id="layar">
+  <div class="kartu">
+    <h1>Lari Kata</h1>
+    <p class="sub">Mode demo · Rute pasar · Bab IV Negosiasi</p>
+    <p id="info">Memuat dunia 3D…</p>
+    <button class="tombol lebar" id="mulai" disabled>Mulai lari</button>
+    <p class="catatan">Mode demo, poin tidak disimpan.</p>
+  </div>
+</div>
+<script type="module" src="/js/demo.js"></script>
+</body>
+</html>
