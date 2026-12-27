@@ -171,9 +171,11 @@ async function mainkan(s, siswa) {
   app.hidden = true;
   wadah.hidden = false;
   let berhenti = false;
+  let cekTutup = 0;
   const akhiri = (ringkasan, catatan) => {
     if (berhenti) return;
     berhenti = true;
+    clearInterval(cekTutup);
     permainan && permainan.hentikan();
     permainan = null;
     tampilkanHasil(s, ringkasan, catatan);
@@ -198,6 +200,13 @@ async function mainkan(s, siswa) {
     },
     onSelesai: () => akhiri(null),
   });
+  // Kalau guru menutup sesi di tengah lari, pindah ke ringkasan tanpa menunggu gerbang berikutnya.
+  cekTutup = setInterval(async () => {
+    try {
+      const st = await api.status(s.sesiId);
+      if (st.status === "selesai" && !st.selesai) akhiri(null, "Sesi sudah ditutup guru.");
+    } catch (e) { /* sinyal putus: coba lagi nanti */ }
+  }, 4000);
 }
 
 // 6. Hasil
