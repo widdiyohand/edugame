@@ -9,9 +9,6 @@
     "dev": "wrangler dev --port 8787"
   },
   "license": "UNLICENSED",
-  "dependencies": {
-    "hono": "^4.13.28"
-  },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.13.2",
     "@vitest/runner": "^4.1.12",

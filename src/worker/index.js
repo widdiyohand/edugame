@@ -1,7 +1,7 @@
-import { Hono } from "hono";
+import { Router } from "./router.js";
 import { fail, now } from "./http.js";
 
-const app = new Hono();
+const app = new Router();
 
 app.get("/api/ping", (c) => c.json({ ok: true, waktu: now() }));
 
@@ -15,4 +15,4 @@ app.onError((err, c) => {
   return fail(c, 500, "Terjadi kesalahan di server. Coba lagi.");
 });
 
-export default app;
+export default { fetch: (req, env) => app.fetch(req, env) };
