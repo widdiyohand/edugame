@@ -1,5 +1,19 @@
 # Deploy Lari Kata ke Cloudflare
 
+**Alamat utama: https://lari-katagame.pages.dev** (Cloudflare Pages, proyek `lari-katagame`). Alamat lama `lari-kata.pratama-groutingpagesdev.workers.dev` (Worker `lari-kata`) memakai database D1 yang sama dan tetap jalan sebagai cadangan.
+
+## Pages (alamat utama)
+
+Pages menjalankan `dist/deploy/worker.js` sebagai `_worker.js`; `_routes.json` membatasi worker ke `/api/*`, jadi berkas statis tidak memakai kuota permintaan worker. D1 `DB` dan secret `SETUP_CODE` ada di konfigurasi proyek Pages.
+
+1. `node scripts/deploy-prep.mjs` (dan `node scripts/seed-sql.mjs` + langkah D1 di bawah kalau ada migrasi baru).
+2. Proyek sudah dibuat (`node scripts/deploy-pages.mjs proyek --d1 <id> --setup-code <kode>`, hanya sekali).
+3. Unggah aset: `node scripts/deploy-pages.mjs aset <i> <n>` untuk i = 0..n-1, satu panggilan `execute` per bagian. Pakai n = 4 supaya tiap bagian kecil (±12 KB); aset yang sudah ada dilewati.
+4. `node scripts/deploy-pages.mjs deploy`: manifest, `_worker.js`, dan `_routes.json` dalam satu panggilan.
+5. Cek `https://lari-katagame.pages.dev/api/guru/status`, `/guru/`, `/`, `/tes/`.
+
+## Worker workers.dev (cadangan)
+
 This workspace has no Cloudflare API token, so deploys go through the `mcp__Cloudflare__execute` tool (the teacher's connected account). The repo's scripts print the code to paste into each `execute` call. Run every step in order.
 
 ## Steps
