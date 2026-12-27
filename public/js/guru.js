@@ -69,6 +69,19 @@ function tampil(...isi) {
 }
 
 // ---------- Penyiapan dan masuk ----------
+// Kotak password dengan tombol Lihat/Sembunyikan di dalamnya.
+function denganLihat(kotak) {
+  const tombol = el("button", { type: "button", class: "lihat-pw", "aria-controls": kotak.id, "aria-pressed": "false", teks: "Lihat" });
+  tombol.addEventListener("click", () => {
+    const tampak = kotak.type === "password";
+    kotak.type = tampak ? "text" : "password";
+    tombol.textContent = tampak ? "Sembunyikan" : "Lihat";
+    tombol.setAttribute("aria-pressed", String(tampak));
+    kotak.focus();
+  });
+  return el("div", { class: "kotak-pw" }, kotak, tombol);
+}
+
 function layarSetup() {
   const kode = el("input", { class: "isian", id: "kode-penyiapan", autocomplete: "off" });
   const pw = el("input", { class: "isian", type: "password", id: "password", autocomplete: "new-password" });
@@ -76,8 +89,8 @@ function layarSetup() {
   const pesan = el("p", { class: "galat" });
   const form = el("form", { class: "form" },
     el("label", { for: "kode-penyiapan", teks: "Kode penyiapan" }), kode,
-    el("label", { for: "password", teks: "Password (minimal 8 karakter)" }), pw,
-    el("label", { for: "password2", teks: "Ulangi password" }), pw2,
+    el("label", { for: "password", teks: "Password (minimal 8 karakter)" }), denganLihat(pw),
+    el("label", { for: "password2", teks: "Ulangi password" }), denganLihat(pw2),
     pesan,
     el("button", { class: "tombol", type: "submit", teks: "Siapkan" }));
   form.addEventListener("submit", async (ev) => {
@@ -94,7 +107,7 @@ function layarSetup() {
 function layarMasuk() {
   const pw = el("input", { class: "isian", type: "password", id: "password", autocomplete: "current-password" });
   const pesan = el("p", { class: "galat" });
-  const form = el("form", { class: "form" }, el("label", { for: "password", teks: "Password" }), pw, pesan, el("button", { class: "tombol", type: "submit", teks: "Masuk" }));
+  const form = el("form", { class: "form" }, el("label", { for: "password", teks: "Password" }), denganLihat(pw), pesan, el("button", { class: "tombol", type: "submit", teks: "Masuk" }));
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     try {

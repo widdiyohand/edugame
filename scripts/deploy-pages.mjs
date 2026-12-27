@@ -3,6 +3,7 @@
 // Pakai:
 //   node scripts/deploy-pages.mjs proyek --d1 <id> --setup-code <kode>   (sekali, membuat proyek)
 //   node scripts/deploy-pages.mjs aset <i> <n>                            (unggah bagian i dari n)
+//   node scripts/deploy-pages.mjs aset-hanya </path> [</path> ...]       (unggah berkas tertentu saja)
 //   node scripts/deploy-pages.mjs deploy                                  (manifest + _worker.js + _routes.json)
 // Hash aset Pages = blake3(base64(isi) + ekstensi) 32 hex pertama, seperti wrangler.
 import { readFileSync } from "node:fs";
@@ -44,9 +45,11 @@ if (cmd === "proyek") {
   const r = await cloudflare.request({ method: "POST", path: \`/accounts/\${accountId}/pages/projects\`, body: { name: ${J(PROYEK)}, production_branch: "main", deployment_configs: { production: ${J(konfig)}, preview: ${J(konfig)} } } });
   return { nama: r.result.name, alamat: r.result.subdomain };
 }`);
-} else if (cmd === "aset") {
+} else if (cmd === "aset" || cmd === "aset-hanya") {
   const i = Number(args[0]), n = Number(args[1]);
-  const bagian = aset.filter((_, k) => k % n === i).map(({ hash, sha, t, r }) => ({ hash, sha, t, r }));
+  const pilih = cmd === "aset" ? aset.filter((_, k) => k % n === i) : aset.filter((a) => args.includes(a.path));
+  if (cmd === "aset-hanya" && pilih.length !== args.length) throw new Error("ada path yang tidak dikenal: " + args.join(" "));
+  const bagian = pilih.map(({ hash, sha, t, r }) => ({ hash, sha, t, r }));
   console.log(`async () => {
   ${BUKA}
   const bagian = JSON.parse(await buka(${J(gz(J(bagian)))}));
@@ -69,7 +72,7 @@ if (cmd === "proyek") {
   const kirim = bagian.filter((a) => hilang.includes(a.hash));
   if (kirim.length) await cloudflare.request({ method: "POST", path: "/pages/assets/upload", headers: auth, body: kirim.map((a) => ({ key: a.hash, value: a.b, metadata: { contentType: a.t }, base64: true })) });
   await cloudflare.request({ method: "POST", path: "/pages/assets/upsert-hashes", headers: auth, body: { hashes: bagian.map((a) => a.hash) } });
-  return { bagian: ${i}, berkas: bagian.length, diunggah: kirim.length };
+  return { bagian: ${J(cmd === "aset" ? i : args.join(" "))}, berkas: bagian.length, diunggah: kirim.length };
 }`);
 } else if (cmd === "deploy") {
   const isiWorker = readFileSync("dist/deploy/worker.js", "utf8");

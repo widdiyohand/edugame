@@ -53,3 +53,13 @@ td.aksi button.hapus { color: var(--bad); }
   .kode-besar { font-size: 48px; }
 }
 a.tombol { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+
+/* Kotak password dengan tombol Lihat */
+.kotak-pw { position: relative; }
+.kotak-pw .isian { padding-right: 132px; }
+.lihat-pw {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  min-height: 36px; padding: 0 12px; border: 0; border-radius: 10px;
+  background: var(--soft); color: var(--acc); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+}
+.lihat-pw:focus-visible { outline: 3px solid var(--yel); outline-offset: 2px; }
