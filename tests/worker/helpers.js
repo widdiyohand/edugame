@@ -32,3 +32,31 @@ export function api(method, path, body, headers = {}) {
     body: body === undefined || body === null ? undefined : JSON.stringify(body),
   });
 }
+
+/** Kelas uji: rombel X A (Budi, Siti) dan X B (Ani), sesi X A Bab IV pemula 5 soal. */
+export async function kelasUji({ jumlahSoal = 5 } = {}) {
+  const h = { cookie: await buatGuruMasuk() };
+  const xa = (await (await api("POST", "/api/guru/rombel", { nama: "X A", kelas: "X" }, h)).json()).id;
+  const xb = (await (await api("POST", "/api/guru/rombel", { nama: "X B", kelas: "X" }, h)).json()).id;
+  await api("POST", `/api/guru/rombel/${xa}/siswa`, { teks: "Budi\nSiti" }, h);
+  await api("POST", `/api/guru/rombel/${xb}/siswa`, { teks: "Ani" }, h);
+  const bab4 = (await env.DB.prepare("SELECT id FROM bab WHERE kelas='X' AND nomor=4").first()).id;
+  const sesi = await (await api("POST", "/api/guru/sesi", { rombelId: xa, babId: bab4, tingkat: "pemula", jumlahSoal }, h)).json();
+  const id = async (n) => (await env.DB.prepare("SELECT id FROM siswa WHERE nama=?").bind(n).first()).id;
+  return { h, xa, xb, bab4, sesiId: sesi.id, kode: sesi.kode, budi: await id("Budi"), siti: await id("Siti"), ani: await id("Ani") };
+}
+
+export async function masukSiswa(sesiId, siswaId, pin = "1234") {
+  const r = await api("POST", "/api/siswa/masuk", { sesiId, siswaId, pin });
+  if (r.status !== 200) throw new Error("masuk gagal " + r.status);
+  return { authorization: "Bearer " + (await r.json()).token };
+}
+
+export async function urutanPeserta(sesiId, siswaId) {
+  const r = await env.DB.prepare("SELECT urutan FROM peserta WHERE sesi_id=? AND siswa_id=?").bind(sesiId, siswaId).first();
+  return JSON.parse(r.urutan);
+}
+
+export async function jawabanSoal(soalId) {
+  return env.DB.prepare("SELECT benar, salah1 FROM soal WHERE id=?").bind(soalId).first();
+}
