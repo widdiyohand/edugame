@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lari Kata · Guru</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/css/guru.css">
+</head>
+<body>
+<header class="kepala">
+  <div class="isi">
+    <b>Lari Kata</b><span>Halaman guru</span>
+    <button id="keluar" class="tombol kedua kecil" hidden>Keluar</button>
+  </div>
+</header>
+<div id="banner" class="banner" role="alert" hidden><span></span><button type="button" aria-label="Tutup">×</button></div>
+<main id="app" class="isi"><p class="sub">Memuat…</p></main>
+<div id="dialog" class="dialog" hidden>
+  <div class="kartu">
+    <p id="dialog-teks"></p>
+    <div class="baris">
+      <button class="tombol kedua" id="dialog-batal" type="button">Batal</button>
+      <button class="tombol" id="dialog-ya" type="button">Ya</button>
+    </div>
+  </div>
+</div>
+<script type="module" src="/js/guru.js"></script>
+</body>
+</html>
