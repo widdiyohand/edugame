@@ -7,8 +7,8 @@ it("poin", () => {
 });
 it("koin dibatasi", () => {
   expect(A.batasiKoin(-2)).toBe(0);
-  expect(A.batasiKoin(7.9)).toBe(7);
-  expect(A.batasiKoin(99)).toBe(15);
+  expect(A.batasiKoin(3.9)).toBe(3);
+  expect(A.batasiKoin(99)).toBe(A.MAKS_KOIN_PER_SOAL);
   expect(A.batasiKoin("x")).toBe(0);
 });
 it("kecepatan", () => {
@@ -21,3 +21,7 @@ it("waktu baca pemula ≈ 2× mahir", () => {
   expect(A.JARAK_MUNCUL / A.kecepatan("mahir", 0)).toBeLessThanOrEqual(8.5);
 });
 it("tingkat tak dikenal memakai pemula", () => expect(A.kecepatan("aneh", 0)).toBe(6));
+
+it("koin tetap bonus kecil: poin koin maksimal per soal paling banyak separuh jawaban benar", () => {
+  expect(A.POIN_KOIN * A.MAKS_KOIN_PER_SOAL).toBeLessThanOrEqual(A.POIN_BENAR / 2);
+});

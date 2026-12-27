@@ -67,3 +67,10 @@ it("reset PIN menghapus PIN, kunci, dan token", async () => {
   expect(row).toEqual({ pin_hash: null, pin_salt: null, gagal_pin: 0, kunci_sampai: null });
   expect((await env.DB.prepare("SELECT count(*) n FROM siswa_token WHERE siswa_id=?").bind(s).first()).n).toBe(0);
 });
+
+it("tempel ulang dengan huruf besar-kecil berbeda tidak menggandakan siswa", async () => {
+  const { h, id } = await siap();
+  await api("POST", `/api/guru/rombel/${id}/siswa`, { teks: "Budi Santoso" }, h);
+  const r = await api("POST", `/api/guru/rombel/${id}/siswa`, { teks: "BUDI SANTOSO" }, h);
+  expect(await r.json()).toEqual({ ditambah: 0, dilewati: 1 });
+});

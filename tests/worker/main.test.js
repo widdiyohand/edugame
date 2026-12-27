@@ -1,4 +1,5 @@
 import { it, expect } from "vitest";
+import { MAKS_KOIN_PER_SOAL, POIN_KOIN } from "../../public/js/shared/aturan.js";
 import { api, kelasUji, masukSiswa, urutanPeserta, jawabanSoal, env } from "./helpers.js";
 
 async function mulai(opsi) {
@@ -40,7 +41,7 @@ it("paket: 5 soal, 3 pilihan berbeda berisi jawaban benar, tanpa bocoran kunci",
 it("jawab yang dikirim ulang tidak menggandakan poin", async () => {
   const { sesiId, t, urutan } = await mulai();
   const r1 = await (await jawab(sesiId, t, urutan[0], await benarnya(urutan[0]), 40)).json();
-  expect(r1).toMatchObject({ soalId: urutan[0], benar: true, poin: 100, kombo: 1, nyawa: 3, total: 100 + 15 * 10, posisi: 1, selesai: false });
+  expect(r1).toMatchObject({ soalId: urutan[0], benar: true, poin: 100, kombo: 1, nyawa: 3, total: 100 + MAKS_KOIN_PER_SOAL * POIN_KOIN, posisi: 1, selesai: false });
   expect(r1.jawabanBenar).toBe(await benarnya(urutan[0]));
   const r2 = await (await jawab(sesiId, t, urutan[0], await benarnya(urutan[0]), 40)).json();
   expect(r2).toEqual(r1);

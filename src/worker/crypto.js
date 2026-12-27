@@ -1,5 +1,5 @@
 // Hash rahasia (password guru, PIN siswa) dengan PBKDF2-SHA256 lewat WebCrypto.
-export const ITERASI_GURU = 100000; // batas atas PBKDF2 di Workers
+export const ITERASI_GURU = 20000; // muat di 10 ms CPU paket gratis; login guru juga dibatasi 10x per 10 menit
 export const ITERASI_PIN = 20000;
 
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");

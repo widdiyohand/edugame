@@ -4,7 +4,7 @@ export const NYAWA_AWAL = 3;
 export const POIN_BENAR = 100;
 export const BONUS_KOMBO = 20;
 export const POIN_KOIN = 10;
-export const MAKS_KOIN_PER_SOAL = 15;
+export const MAKS_KOIN_PER_SOAL = 5; // satu baris koin; maks 50 poin, separuh jawaban benar
 export const MAKS_JAWABAN = 16;
 export const MAKS_SOAL = 160;
 export const JARAK_MUNCUL = 90; // gerbang muncul sejauh ini; waktu baca = JARAK_MUNCUL / kecepatan

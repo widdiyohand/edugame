@@ -7,7 +7,7 @@ import { buatTampilan } from "./tampilan.js";
 import { pasangKontrol } from "./kontrol.js";
 import { buatHud } from "./hud.js";
 import { kanvas, tekstur } from "./kanvas.js";
-import { LAJUR, POIN_KOIN } from "../shared/aturan.js";
+import { LAJUR, POIN_KOIN, MAKS_KOIN_PER_SOAL } from "../shared/aturan.js";
 
 const BATAS_TUNGGU = 1500; // ms; lewat dari ini jawaban dianggap tertunda
 const JEDA_AKHIR = 1700;
@@ -183,7 +183,8 @@ export function mulaiPermainan({ wadah, THREE, tingkat, jumlahSoal, soal, nomorA
         const m = benda.get(e.id);
         if (m) m.visible = false;
         koinSejakGerbang++;
-        hud.aturTotal((total += POIN_KOIN));
+        // Skor di layar ikut batas server, supaya tidak melonjak lalu turun lagi saat hasil datang.
+        if (koinSejakGerbang <= MAKS_KOIN_PER_SOAL) hud.aturTotal((total += POIN_KOIN));
       } else if (e.jenis === "tabrakPeti") {
         hud.pesan("salah", "Aduh!", "Kesandung peti, larimu melambat");
         tampilan.getar(0.3);

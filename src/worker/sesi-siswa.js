@@ -6,7 +6,7 @@ import { UMUR_SESI } from "./kode.js";
 import { siswaDariToken, acak } from "./siswa-token.js";
 import { NYAWA_AWAL, POIN_KOIN } from "../../public/js/shared/aturan.js";
 
-const MAKS_KODE = 60;
+const MAKS_KODE = 300; // satu kelas bisa berbagi satu IP Wi-Fi sekolah
 const JENDELA = 10 * 60 * 1000;
 const MAKS_PIN = 5;
 const LAMA_KUNCI = 5 * 60 * 1000;

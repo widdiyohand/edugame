@@ -54,28 +54,37 @@ export function buatApi({ fetchImpl = (...a) => fetch(...a), simpan = globalThis
     simpanAntrean(item.sesiId);
   }
 
-  async function kirimAntrean() {
-    if (sedangKirim) return;
-    sedangKirim = true;
-    try {
-      for (const [sesiId, daftar] of antrean) {
-        while (daftar.length) {
-          const it = daftar[0];
-          let r;
-          try {
-            r = await panggil("POST", `/api/sesi/${it.sesiId}/jawab`, { soalId: it.soalId, pilihan: it.pilihan, koin: it.koin });
-          } catch (e) {
-            return; // masih tanpa sinyal
-          }
-          if (r.status >= 500) return;
-          daftar.shift();
-          simpanAntrean(sesiId);
-          if (r.ok) for (const f of pendengar) f(r.isi);
+  // Semua jawaban lewat satu antrean berurutan, dengan paling banyak satu permintaan di jalan.
+  // Jawaban ditulis ke antrean SEBELUM dikirim, jadi jawaban berikutnya tidak bisa menyalip.
+  const menunggu = new Set(); // kunci "sesi:soal" yang hasilnya ditunggu langsung oleh jawab()
+  const hasilLangsung = new Map();
+  let janjiKirim = null;
+  const kunci = (sesiId, soalId) => sesiId + ":" + soalId;
+
+  async function kuras() {
+    for (const [sesiId, daftar] of antrean) {
+      while (daftar.length) {
+        const it = daftar[0];
+        let r;
+        try {
+          r = await panggil("POST", `/api/sesi/${it.sesiId}/jawab`, { soalId: it.soalId, pilihan: it.pilihan, koin: it.koin });
+        } catch (e) {
+          return false; // masih tanpa sinyal
         }
+        if (r.status >= 500) return false;
+        daftar.shift();
+        simpanAntrean(sesiId);
+        const k = kunci(it.sesiId, it.soalId);
+        if (menunggu.has(k)) hasilLangsung.set(k, r);
+        else if (r.ok) for (const f of pendengar) f(r.isi);
       }
-    } finally {
-      sedangKirim = false;
     }
+    return true;
+  }
+
+  function kirimAntrean() {
+    if (!janjiKirim) janjiKirim = kuras().finally(() => { janjiKirim = null; });
+    return janjiKirim;
   }
 
   if (intervalMs > 0) {
@@ -94,21 +103,34 @@ export function buatApi({ fetchImpl = (...a) => fetch(...a), simpan = globalThis
     paket: (sesiId) => biasa("GET", `/api/sesi/${sesiId}/paket`),
     ringkasan: (sesiId) => biasa("GET", `/api/sesi/${sesiId}/ringkasan`),
     async jawab(sesiId, soalId, pilihan, koin) {
-      const item = { sesiId, soalId, pilihan, koin };
-      let r;
+      const k = kunci(sesiId, soalId);
+      masukkan({ sesiId, soalId, pilihan, koin });
+      menunggu.add(k);
       try {
-        r = await panggil("POST", `/api/sesi/${sesiId}/jawab`, { soalId, pilihan, koin });
-      } catch (e) {
-        masukkan(item);
+        // Dua putaran: kalau kita ikut pengiriman yang sudah hampir selesai, ulang sekali untuk jawaban ini.
+        for (let i = 0; i < 2; i++) {
+          const lancar = await kirimAntrean();
+          if (hasilLangsung.has(k)) {
+            const r = hasilLangsung.get(k);
+            hasilLangsung.delete(k);
+            if (r.status === 409) return { status: 409, ...r.isi };
+            if (!r.ok) throw { status: r.status, ...r.isi };
+            return r.isi;
+          }
+          if (!lancar) return null; // tertunda; hasilnya datang lewat onHasilTertunda
+        }
         return null;
+      } finally {
+        menunggu.delete(k);
       }
-      if (r.status >= 500) { masukkan(item); return null; }
-      if (r.status === 409) return { status: 409, ...r.isi };
-      if (!r.ok) throw { status: r.status, ...r.isi };
-      return r.isi;
     },
     onHasilTertunda: (f) => pendengar.push(f),
     kirimAntrean,
     adaAntrean: () => [...antrean.values()].some((d) => d.length > 0),
   };
+}
+
+// Balasan jawab yang mengakhiri putaran: hanya 409 yang membawa ringkasan (sesi ditutup / putaran selesai).
+export function akhirPutaran(h) {
+  return Boolean(h && h.status === 409 && h.ringkasan);
 }

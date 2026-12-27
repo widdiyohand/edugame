@@ -11,9 +11,15 @@ it("kode salah → 404", async () => {
   expect((await r.json()).error).toBe("Kode tidak ditemukan atau sesi sudah ditutup");
 });
 
-it("60 kode salah dari satu IP → 429, IP lain tetap bisa", async () => {
+it("satu kelas di balik satu IP Wi-Fi sekolah: 60 kode salah belum memblokir", async () => {
   const { kode } = await kelasUji();
   for (let i = 0; i < 60; i++) await cek(kodeSalah(kode), { "CF-Connecting-IP": "9.9.9.9" });
+  expect((await cek(kode, { "CF-Connecting-IP": "9.9.9.9" })).status).toBe(200);
+});
+
+it("300 kode salah dari satu IP → 429, IP lain tetap bisa", async () => {
+  const { kode } = await kelasUji();
+  for (let i = 0; i < 300; i++) await cek(kodeSalah(kode), { "CF-Connecting-IP": "9.9.9.9" });
   expect((await cek(kode, { "CF-Connecting-IP": "9.9.9.9" })).status).toBe(429);
   expect((await cek(kode, { "CF-Connecting-IP": "8.8.8.8" })).status).toBe(200);
 });

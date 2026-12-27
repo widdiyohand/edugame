@@ -1,5 +1,5 @@
 // Alur siswa: kode → nama → PIN → lobi → lari → hasil.
-import { buatApi } from "./api.js";
+import { buatApi, akhirPutaran } from "./api.js";
 import { loadThree, adaWebGL, PESAN_TANPA_3D } from "./three-loader.js";
 import { mulaiPermainan, siapkanHuruf } from "./game/permainan.js";
 
