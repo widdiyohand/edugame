@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Lari Kata</title>
+<meta name="theme-color" content="#1d4ed8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/css/permainan.css">
+<style>
+  #app { min-height: 100vh; min-height: 100dvh; display: flex; padding: max(20px, env(safe-area-inset-top)) 16px 24px; background: linear-gradient(180deg, #ffd9a0, #ffc27a); }
+  #app .kartu { margin: auto; }
+  #app[hidden] { display: none; }
+  .tumpuk { display: grid; gap: 12px; }
+  .kode { font-size: 40px; letter-spacing: 10px; text-align: center; font-weight: 800; }
+  .daftar-nama { display: grid; gap: 8px; max-height: 50vh; overflow: auto; padding: 2px; }
+  .daftar-nama button { text-align: left; min-height: 48px; border-radius: 14px; background: var(--soft); color: var(--ink); font-weight: 700; font-size: 18px; padding: 8px 14px; }
+  .angka { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .info { background: var(--soft); border-radius: 14px; padding: 10px 12px; font-weight: 600; }
+  .statistik { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .statistik div { background: var(--soft); border-radius: 16px; padding: 8px 4px; text-align: center; }
+  .statistik b { display: block; font-size: 28px; line-height: 1.1; color: var(--acc); }
+  .statistik span { font-size: 13px; color: var(--mute); }
+  .ulang { border-top: 2px dashed var(--soft); padding: 10px 0; }
+  .ulang p { margin: 0; }
+  .ulang .q { font-weight: 700; white-space: pre-line; line-height: 1.25; }
+  .ulang .tidak { color: var(--bad); font-size: 15px; }
+  .ulang .ya { color: var(--ok); font-size: 15px; font-weight: 700; }
+  .ulang .e { font-size: 14px; color: var(--mute); }
+  .denyut { animation: denyut 1.6s ease-in-out infinite; }
+  @keyframes denyut { 50% { opacity: .45; } }
+</style>
+</head>
+<body>
+<main id="app"><div class="kartu"><h1>Lari Kata</h1><p class="sub">Memuat…</p></div></main>
+<div id="wadah" class="lk-wadah" hidden></div>
+<script type="module" src="/js/siswa.js"></script>
+</body>
+</html>
