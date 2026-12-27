@@ -14,5 +14,5 @@ export default defineConfig({
       },
     })),
   ],
-  test: { include: ["tests/worker/**/*.test.js"] },
+  test: { include: ["tests/worker/**/*.test.js"], setupFiles: ["./tests/worker/setup.js"] },
 });

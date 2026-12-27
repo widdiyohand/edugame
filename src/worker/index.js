@@ -1,9 +1,12 @@
 import { Router } from "./router.js";
 import { fail, now } from "./http.js";
+import { pasangGuruAuth } from "./guru-auth.js";
 
 const app = new Router();
 
 app.get("/api/ping", (c) => c.json({ ok: true, waktu: now() }));
+
+pasangGuruAuth(app); // rute publik guru, lalu penjaga /api/guru/*
 
 app.all("/api/*", (c) => fail(c, 404, "Alamat tidak ditemukan"));
 
