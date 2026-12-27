@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tes jaringan Lari Kata</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css">
+<style>
+  main { padding: 20px 16px 40px; }
+  ul { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+  li { display: flex; justify-content: space-between; gap: 10px; background: var(--soft); border-radius: 14px; padding: 10px 12px; align-items: center; }
+  li span:first-child { font-weight: 700; overflow-wrap: anywhere; }
+  .status { flex: none; font-weight: 800; }
+  .bisa { color: var(--ok); }
+  .blokir { color: var(--bad); }
+  .tunggu { color: var(--mute); }
+  #ringkasan { font-weight: 800; font-size: 18px; margin: 0 0 10px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="kartu">
+    <h1>Tes jaringan</h1>
+    <p class="sub">Lari Kata · cek apakah jaringan ini bisa dipakai main</p>
+    <ul id="daftar">
+      <li><span>Alamat ini bisa dibuka</span><span class="status bisa">✔ bisa</span></li>
+    </ul>
+    <p id="ringkasan">Sedang mengecek…</p>
+    <p class="catatan">Buka halaman ini lewat Wi-Fi sekolah dan lewat data seluler, lalu kirim tangkapan layarnya.</p>
+    <p class="catatan" id="waktu"></p>
+  </div>
+</main>
+<script type="module" src="/js/tes.js"></script>
+</body>
+</html>

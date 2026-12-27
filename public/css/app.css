@@ -1,0 +1,59 @@
+/* Token bersama Lari Kata */
+:root {
+  color-scheme: light;
+  --bg: #ffd9a0;
+  --card: #ffffff;
+  --ink: #1b1736;
+  --mute: #5b5577;
+  --acc: #1d4ed8;
+  --org: #ff7a1a;
+  --org-gelap: #c4520a;
+  --yel: #ffd23f;
+  --ok: #15803d;
+  --bad: #d62f2f;
+  --soft: #eef2ff;
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.45 "Baloo 2", system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; border: 0; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+  outline: 3px solid var(--yel); outline-offset: 2px;
+}
+.kartu {
+  background: var(--card);
+  border: 4px solid var(--acc);
+  border-radius: 24px;
+  padding: 20px;
+  box-shadow: 0 8px 0 rgba(0, 0, 0, .18);
+  width: min(440px, 100%);
+  margin: 0 auto;
+}
+h1 { font-size: 40px; line-height: 1.05; margin: 0 0 6px; color: var(--acc); font-weight: 800; }
+h2 { font-size: 22px; margin: 0 0 8px; }
+.sub { color: var(--mute); font-weight: 600; margin: 0 0 14px; }
+.catatan { color: var(--mute); font-size: 14px; }
+.tombol {
+  min-height: 52px; padding: 8px 18px; border-radius: 16px;
+  background: var(--org); color: #fff; font-weight: 800; font-size: 20px;
+  box-shadow: 0 5px 0 var(--org-gelap);
+}
+.tombol:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--org-gelap); }
+.tombol:disabled { opacity: .55; }
+.tombol.kedua { background: var(--soft); color: var(--acc); box-shadow: 0 4px 0 #c9c3e6; }
+.lebar { width: 100%; }
+.isian {
+  width: 100%; min-height: 48px; border-radius: 14px; border: 3px solid #c9c3e6;
+  padding: 8px 12px; font-size: 18px; background: #fff; color: var(--ink);
+}
+.galat { background: #fde8e8; color: var(--bad); border-radius: 12px; padding: 8px 12px; font-weight: 700; }
+.galat:empty { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

@@ -1,0 +1,18 @@
+import { Hono } from "hono";
+import { fail, now } from "./http.js";
+
+const app = new Hono();
+
+app.get("/api/ping", (c) => c.json({ ok: true, waktu: now() }));
+
+app.all("/api/*", (c) => fail(c, 404, "Alamat tidak ditemukan"));
+
+// Selain /api, serahkan ke aset statis.
+app.all("*", (c) => c.env.ASSETS.fetch(c.req.raw));
+
+app.onError((err, c) => {
+  console.error(err);
+  return fail(c, 500, "Terjadi kesalahan di server. Coba lagi.");
+});
+
+export default app;

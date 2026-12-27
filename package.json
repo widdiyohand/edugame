@@ -1,0 +1,26 @@
+{
+  "name": "lari-kata",
+  "version": "1.0.0",
+  "description": "Lari Kata: game lari 3D edukasi Bahasa Indonesia",
+  "scripts": {
+    "test:worker": "vitest run --config vitest.config.js",
+    "test:unit": "vitest run --config vitest.unit.config.js",
+    "test": "npm run test:unit && npm run test:worker",
+    "dev": "wrangler dev --port 8787"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "hono": "^4.13.28"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "@vitest/runner": "^4.1.12",
+    "@vitest/snapshot": "^4.1.12",
+    "esbuild": "^0.28.2",
+    "three": "^0.160.0",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.177.0"
+  },
+  "type": "module",
+  "private": true
+}
