@@ -16,3 +16,19 @@ it("timeout dihitung gagal", async () => {
 it("semua gagal → error Indonesia", async () => {
   await expect(loadThree({ urls: ["a"], importer: () => Promise.reject(1) })).rejects.toThrow("Gagal memuat 3D");
 });
+
+describe("adaWebGL", () => {
+  const dok = (getContext) => ({ createElement: () => ({ getContext }) });
+  it("true kalau webgl2 atau webgl tersedia", async () => {
+    const { adaWebGL } = await import("../../public/js/three-loader.js");
+    expect(adaWebGL(dok((t) => (t === "webgl" ? {} : null)))).toBe(true);
+  });
+  it("false kalau tidak ada konteks", async () => {
+    const { adaWebGL } = await import("../../public/js/three-loader.js");
+    expect(adaWebGL(dok(() => null))).toBe(false);
+  });
+  it("false kalau getContext melempar galat", async () => {
+    const { adaWebGL } = await import("../../public/js/three-loader.js");
+    expect(adaWebGL(dok(() => { throw new Error("mati"); }))).toBe(false);
+  });
+});

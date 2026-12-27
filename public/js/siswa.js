@@ -1,6 +1,6 @@
 // Alur siswa: kode → nama → PIN → lobi → lari → hasil.
 import { buatApi } from "./api.js";
-import { loadThree } from "./three-loader.js";
+import { loadThree, adaWebGL, PESAN_TANPA_3D } from "./three-loader.js";
 import { mulaiPermainan, siapkanHuruf } from "./game/permainan.js";
 
 const api = buatApi();
@@ -137,7 +137,8 @@ async function gabungLalu(s, siswa) {
 
 function layarLobi(s, siswa) {
   const status = el("p", { class: "sub denyut", teks: "Tunggu guru menekan Mulai." });
-  layar(judul(), el("h2", { teks: `Halo, ${siswa.nama}!` }), infoSesi(s), status);
+  const peringatan = adaWebGL() ? [] : [el("p", { class: "galat", teks: PESAN_TANPA_3D })];
+  layar(judul(), el("h2", { teks: `Halo, ${siswa.nama}!` }), infoSesi(s), ...peringatan, status);
   const cek = async () => {
     try {
       const st = await api.status(s.sesiId);
@@ -153,7 +154,15 @@ function layarLobi(s, siswa) {
 }
 
 // 5. Lari
+function layarTanpa3D() {
+  wadah.replaceChildren();
+  wadah.hidden = true;
+  app.hidden = false;
+  layar(judul(), el("p", { class: "galat", teks: PESAN_TANPA_3D }), el("button", { class: "tombol lebar", teks: "Muat ulang", onclick: () => location.reload() }));
+}
+
 async function mainkan(s, siswa) {
+  if (!adaWebGL()) return layarTanpa3D();
   layar(judul(), el("p", { class: "sub denyut", teks: "Menyiapkan pasar…" }));
   let THREE, paket;
   try {
@@ -181,25 +190,30 @@ async function mainkan(s, siswa) {
     tampilkanHasil(s, ringkasan, catatan);
   };
   api.onHasilTertunda((h) => { if (permainan && h && h.soalId) permainan.terapkanHasil(h); });
-  permainan = mulaiPermainan({
-    wadah,
-    THREE,
-    tingkat: paket.tingkat,
-    jumlahSoal: paket.jumlahSoal,
-    soal: paket.soal,
-    nomorAwal: paket.posisi + 1,
-    nyawaAwal: paket.nyawa,
-    totalAwal: paket.total,
-    kirimJawaban: async (soalId, pilihan, koin) => {
-      const h = await api.jawab(s.sesiId, soalId, pilihan, koin);
-      if (h && h.status === 409) {
-        akhiri(h.ringkasan || null, h.error === "Sesi sudah ditutup guru" ? "Sesi sudah ditutup guru." : h.error);
-        return undefined;
-      }
-      return h;
-    },
-    onSelesai: () => akhiri(null),
-  });
+  try {
+    permainan = mulaiPermainan({
+      wadah,
+      THREE,
+      tingkat: paket.tingkat,
+      jumlahSoal: paket.jumlahSoal,
+      soal: paket.soal,
+      nomorAwal: paket.posisi + 1,
+      nyawaAwal: paket.nyawa,
+      totalAwal: paket.total,
+      kirimJawaban: async (soalId, pilihan, koin) => {
+        const h = await api.jawab(s.sesiId, soalId, pilihan, koin);
+        if (h && h.status === 409) {
+          akhiri(h.ringkasan || null, h.error === "Sesi sudah ditutup guru" ? "Sesi sudah ditutup guru." : h.error);
+          return undefined;
+        }
+        return h;
+      },
+      onSelesai: () => akhiri(null),
+    });
+  } catch (e) {
+    berhenti = true;
+    return layarTanpa3D();
+  }
   // Kalau guru menutup sesi di tengah lari, pindah ke ringkasan tanpa menunggu gerbang berikutnya.
   cekTutup = setInterval(async () => {
     try {

@@ -6,6 +6,7 @@
 //   node scripts/deploy-snippet.mjs d1 <dbId>
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
 
 const NAMA = "lari-kata";
 const TANGGAL = "2026-12-01";
@@ -18,6 +19,9 @@ const opsi = (nama) => {
 };
 const baca = (p) => readFileSync(p, "utf8");
 const J = (v) => JSON.stringify(v);
+// Isi besar dikirim sebagai gzip+base64 supaya teks yang ditempel ke execute jauh lebih pendek.
+const gz = (teks) => gzipSync(Buffer.from(teks, "utf8"), { level: 9 }).toString("base64");
+const BUKA = `const buka = async (b) => new Response(new Blob([Uint8Array.from(atob(b), (c) => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream("gzip"))).text();`;
 
 if (cmd === "session") {
   const manifest = JSON.parse(baca("dist/deploy/manifest.json"));
@@ -30,12 +34,21 @@ if (cmd === "session") {
   const sesi = JSON.parse(baca("dist/deploy/session.json"));
   const files = JSON.parse(baca("dist/deploy/files.json"));
   const ext = (p) => (p.match(/\.([^./]+)$/) || ["", ""])[1].toLowerCase();
-  const isi = Object.fromEntries(sesi.buckets[i].map((h) => [h, { t: files[h].contentType, e: ext(files[h].path), b: files[h].base64 }]));
+    // Kirim teks mentahnya (gzip jauh lebih kecil daripada base64); base64 dibuat ulang di sandbox lalu dicek hash-nya.
+  const isi = Object.fromEntries(sesi.buckets[i].map((h) => [h, { t: files[h].contentType, e: ext(files[h].path), r: Buffer.from(files[h].base64, "base64").toString("utf8") }]));
   console.log(`async () => {
+  ${BUKA}
   const jwt = ${J(sesi.jwt)};
-  const isi = ${J(isi)};
+  const isi = JSON.parse(await buka(${J(gz(J(isi)))}));
   const form = new FormData();
+  const keB64 = (teks) => {
+    const u = new TextEncoder().encode(teks);
+    let s = "";
+    for (let k = 0; k < u.length; k += 8192) s += String.fromCharCode(...u.subarray(k, k + 8192));
+    return btoa(s);
+  };
   for (const [hash, f] of Object.entries(isi)) {
+    f.b = keB64(f.r);
     // Cek salinan: hash harus cocok dengan isi, supaya salah ketik ketahuan sebelum diunggah.
     const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(f.b + f.e));
     const hex = [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, "0")).join("").slice(0, 32);
@@ -55,8 +68,9 @@ if (cmd === "session") {
   const isiWorker = baca("dist/deploy/worker.js");
   const sidik = createHash("sha256").update(isiWorker).digest("hex");
   console.log(`async () => {
+  ${BUKA}
   const metadata = ${J(metadata)};
-  const kode = ${J(isiWorker)};
+  const kode = await buka(${J(gz(isiWorker))});
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(kode));
   const hex = [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, "0")).join("");
   if (hex !== ${J(sidik)}) throw new Error("kode worker tidak cocok dengan sidik");
@@ -75,7 +89,8 @@ if (cmd === "session") {
   const q = (sql, params) => cloudflare.request({ method: "POST", path: \`/accounts/\${accountId}/d1/database/${db}/query\`, body: params ? { sql, params } : { sql } });
   await q("CREATE TABLE IF NOT EXISTS _migrasi (nama TEXT PRIMARY KEY)");
   const sudah = new Set(((await q("SELECT nama FROM _migrasi")).result[0].results || []).map((r) => r.nama));
-  const migrasi = ${J(migrasi)};
+  ${BUKA}
+  const migrasi = JSON.parse(await buka(${J(gz(J(migrasi)))}));
   const dijalankan = [];
   for (const [nama, sql] of migrasi) {
     if (sudah.has(nama)) continue;
@@ -83,7 +98,7 @@ if (cmd === "session") {
     await q("INSERT INTO _migrasi (nama) VALUES (?)", [nama]);
     dijalankan.push(nama);
   }
-  const seed = ${J(seed)};
+  const seed = ${seed ? `await buka(${J(gz(seed))})` : "null"};
   if (seed) await q(seed);
   return { dijalankan, seed: Boolean(seed) };
 }`);

@@ -14,6 +14,17 @@ This workspace has no Cloudflare API token, so deploys go through the `mcp__Clou
 8. **Address:** `GET /accounts/${accountId}/workers/subdomain`. If there is no subdomain, `PUT` the same path with `{ subdomain: "larikata" }` (add 4 digits if taken) and tell the teacher. The address is `https://lari-kata.<subdomain>.workers.dev`.
 9. **Verify** in the cloud browser (the shell cannot reach workers.dev): `/api/ping` shows `{"ok":true,...}` and `/tes/` shows the Server row "✔ bisa".
 
+Snippets send large content as gzip+base64 and unpack it in the sandbox with `DecompressionStream`, then check the sha256 before uploading, so a copy mistake fails before anything is sent. Asset buckets carry the raw text and rebuild the base64 in the sandbox (base64 barely compresses). Each snippet can be dry-run locally by `eval`-ing it with a fake `cloudflare.request`.
+
+## Checklist after a deploy
+
+- `/api/guru/status` returns JSON (worker + D1 connected).
+- `/guru/` shows "Siapkan halaman guru" (first time) or the login form.
+- `/` shows "Masukkan kode dari guru".
+- `/demo/` reaches "Tingkat pemula…" with "Mulai lari" enabled. The cloud browser has no WebGL, so there it shows the "HP ini tidak bisa menampilkan 3D" message instead; that is expected. Play the demo on a real phone.
+- `/tes/` on the school Wi-Fi and on mobile data: every row "✔ bisa" (Baloo 2 may be blocked; that is fine).
+- Asset-only change: run steps 1, 4, 5, 6 (the worker PUT is still needed to attach the new asset JWT).
+
 ## Local development
 
 - `cp .dev.vars.example .dev.vars`

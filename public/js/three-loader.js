@@ -22,3 +22,16 @@ export async function loadThree({ urls = THREE_URLS, importer = (u) => import(u)
   }
   throw new Error("Gagal memuat 3D");
 }
+
+// Pesan untuk HP yang tidak bisa menampilkan 3D.
+export const PESAN_TANPA_3D = "HP ini tidak bisa menampilkan 3D (WebGL mati). Coba buka di Chrome versi terbaru, atau main pakai HP teman.";
+
+// Cek apakah peramban bisa membuat konteks WebGL, sebelum dunia 3D dibuat.
+export function adaWebGL(dok = document) {
+  try {
+    const c = dok.createElement("canvas");
+    return Boolean(c.getContext("webgl2") || c.getContext("webgl"));
+  } catch (e) {
+    return false;
+  }
+}

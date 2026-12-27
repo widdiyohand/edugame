@@ -1,4 +1,4 @@
-import { loadThree, THREE_URLS } from "./three-loader.js";
+import { loadThree, THREE_URLS, adaWebGL, PESAN_TANPA_3D } from "./three-loader.js";
 
 const daftar = document.getElementById("daftar");
 
@@ -46,13 +46,18 @@ async function jalankan() {
   const tServer = baris("Server Lari Kata");
   const tCdn = THREE_URLS.map((u) => [u, baris("Mesin 3D dari " + namaCdn(u))]);
   const tHuruf = baris("Huruf Baloo 2");
+  const tGl = baris("Tampilan 3D (WebGL) di perangkat ini");
 
   const server = tServer(await cekServer());
   const cdn = await Promise.all(tCdn.map(async ([u, set]) => set(await loadThree({ urls: [u] }).then(() => true, () => false))));
   const huruf = tHuruf(await cekHuruf());
+  const gl = tGl(adaWebGL());
 
   const ringkas = document.getElementById("ringkasan");
-  if (server && cdn.some(Boolean)) {
+  if (!gl) {
+    ringkas.textContent = PESAN_TANPA_3D;
+    ringkas.className = "blokir";
+  } else if (server && cdn.some(Boolean)) {
     ringkas.textContent = "Siap dipakai main" + (huruf ? "." : " (huruf diganti huruf bawaan HP, tidak masalah).");
     ringkas.className = "bisa";
   } else if (!server) {
