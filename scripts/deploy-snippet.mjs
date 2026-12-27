@@ -58,6 +58,37 @@ if (cmd === "session") {
   const r = await cloudflare.request({ method: "POST", path: \`/accounts/\${accountId}/workers/assets/upload\`, query: { base64: true }, headers: { Authorization: \`Bearer \${jwt}\` }, body: form });
   return { bucket: ${i}, jwt: r.result && r.result.jwt ? r.result.jwt : null };
 }`);
+} else if (cmd === "semua") {
+  // Semua bucket dalam satu panggilan execute (untuk deploy kecil). Bucket tetap dikirim satu per satu, berurutan.
+  const sesi = JSON.parse(baca("dist/deploy/session.json"));
+  const files = JSON.parse(baca("dist/deploy/files.json"));
+  const ext = (p) => (p.match(/\.([^./]+)$/) || ["", ""])[1].toLowerCase();
+  const isi = sesi.buckets.map((b) => Object.fromEntries(b.map((h) => [h, { t: files[h].contentType, e: ext(files[h].path), r: Buffer.from(files[h].base64, "base64").toString("utf8") }])));
+  console.log(`async () => {
+  ${BUKA}
+  const jwt = ${J(sesi.jwt)};
+  const semua = JSON.parse(await buka(${J(gz(J(isi)))}));
+  const keB64 = (teks) => {
+    const u = new TextEncoder().encode(teks);
+    let s = "";
+    for (let k = 0; k < u.length; k += 8192) s += String.fromCharCode(...u.subarray(k, k + 8192));
+    return btoa(s);
+  };
+  let akhir = null;
+  for (const isi of semua) {
+    const form = new FormData();
+    for (const [hash, f] of Object.entries(isi)) {
+      f.b = keB64(f.r);
+      const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(f.b + f.e));
+      const hex = [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, "0")).join("").slice(0, 32);
+      if (hex !== hash) throw new Error("isi tidak cocok dengan hash " + hash);
+      form.append(hash, new Blob([f.b], { type: f.t }), hash);
+    }
+    const r = await cloudflare.request({ method: "POST", path: \`/accounts/\${accountId}/workers/assets/upload\`, query: { base64: true }, headers: { Authorization: \`Bearer \${jwt}\` }, body: form });
+    if (r.result && r.result.jwt) akhir = r.result.jwt;
+  }
+  return { bucket: semua.length, jwt: akhir };
+}`);
 } else if (cmd === "script") {
   const d1 = opsi("d1"), jwt = opsi("jwt"), kode = opsi("setup-code");
   if (!d1 || !jwt) throw new Error("perlu --d1 dan --jwt");
