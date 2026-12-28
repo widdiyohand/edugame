@@ -52,7 +52,7 @@ it("soal tersembunyi tidak pernah dipilih; soal kurang → 400", async () => {
   const dipakai = (await env.DB.prepare("SELECT soal_id FROM sesi_soal WHERE sesi_id=? ORDER BY soal_id").bind(id).all()).results.map((r) => r.soal_id);
   expect(dipakai).toEqual(ids);
   const r = await buka(h, { rombelId: xa, babId: bab4, tingkat: "pemula", jumlahSoal: 11 });
-  expect((await r.json()).error).toBe("Soal di bab ini belum cukup");
+  expect((await r.json()).error).toBe("Bab ini baru punya 10 soal yang tampak. Pilih paling banyak 10.");
 });
 
 it("buatKodeUnik mencoba lagi kalau kode sudah dipakai", async () => {

@@ -136,5 +136,27 @@ it("menyembunyikan soal sampai tersisa 4 membuat bab tak bisa dipakai untuk sesi
   expect((await daftarBab(k.h)).find((b) => b.id === k.bab4)).toMatchObject({ jumlahSoal: 4, jumlahSemua: semua, jumlahSesi: 1 });
   const r = await api("POST", "/api/guru/sesi", { rombelId: k.xb, babId: k.bab4, tingkat: "pemula", jumlahSoal: 5 }, k.h);
   expect(r.status).toBe(400);
-  expect((await r.json()).error).toBe("Soal di bab ini belum cukup");
+  expect((await r.json()).error).toBe("Bab ini baru punya 4 soal yang tampak. Sesi butuh minimal 5.");
+});
+
+it("daftar soal tetap hemat baca baris walau sesi sudah banyak (kuota D1 gratis)", async () => {
+  const { daftarSoalBab } = await import("../../src/worker/bank-soal.js");
+  const k = await kelasUji();
+  await tutup(k.sesiId);
+  const ids = (await env.DB.prepare("SELECT id FROM soal WHERE bab_id=? ORDER BY id").bind(k.bab4).all()).results.map((r) => r.id);
+  const t = Date.now();
+  const perintah = [];
+  for (let i = 0; i < 60; i++) {
+    perintah.push(env.DB.prepare("INSERT INTO sesi (id, kode, rombel_id, bab_id, tingkat, jumlah_soal, status, dibuka_at) VALUES (?, 'K', ?, ?, 'pemula', 5, 'selesai', ?)").bind(1000 + i, k.xa, k.bab4, t));
+    for (let j = 0; j < 5; j++) perintah.push(env.DB.prepare("INSERT INTO sesi_soal (sesi_id, soal_id) VALUES (?, ?)").bind(1000 + i, ids[(i * 5 + j) % ids.length]));
+  }
+  await env.DB.batch(perintah);
+  const sebelum = (await daftarSoalBab(env.DB, k.bab4)).results;
+  const r = await daftarSoalBab(env.DB, k.bab4);
+  expect(r.results).toEqual(sebelum);
+  expect(r.results.reduce((n, q) => n + q.dipakai, 0)).toBe(305);
+  expect(r.meta.rows_read).toBeLessThan(2000);
+  // Hasil tetap sama dengan yang dilihat halaman.
+  const lewatApi = await daftarSoal(k.h, k.bab4);
+  expect(lewatApi.map((q) => [q.id, q.dipakai, q.terkunci])).toEqual(r.results.map((q) => [q.id, q.dipakai, Boolean(q.terkunci)]));
 });

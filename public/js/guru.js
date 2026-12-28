@@ -306,16 +306,27 @@ async function formSesi(wadah) {
   }
   const pilihRombel = el("select", { class: "isian", id: "pilih-rombel" }, ...rombel.map((r) => el("option", { value: r.id, teks: `${r.nama} (${r.jumlahSiswa} siswa)` })));
   const pilihBab = el("select", { class: "isian", id: "pilih-bab" },
-    ...bab.map((b) => el("option", { value: b.id, disabled: b.jumlahSoal < 5, teks: `Bab ${ROMAWI[b.nomor] || b.nomor} · ${b.judul} ` + (b.jumlahSoal < 5 ? "(belum ada soal)" : `(${b.jumlahSoal} soal)`) })));
+    ...bab.map((b) => el("option", { value: b.id, disabled: b.jumlahSoal < 5, teks: `Bab ${ROMAWI[b.nomor] || b.nomor} · ${b.judul} ` + (b.jumlahSoal === 0 ? "(belum ada soal)" : b.jumlahSoal < 5 ? `(${b.jumlahSoal} soal, butuh 5)` : `(${b.jumlahSoal} soal)`) })));
   pilihBab.value = String(babSiap[0].id);
   const tingkat = el("div", { class: "pilihan-tingkat" },
     ...TINGKAT.map(([v, nama, ket], i) => el("label", {}, el("input", { type: "radio", name: "tingkat", value: v, checked: i === 0 }), el("span", {}, nama, el("small", { teks: ket })))));
   const jumlah = el("input", { class: "isian", type: "number", id: "jumlah-soal", min: "5", max: "20", value: "10" });
+  const labelJumlah = el("label", { for: "jumlah-soal", teks: "Jumlah soal (5–20)" });
+  // Bab buatan guru bisa punya kurang dari 20 soal tampak: batasi isian sesuai babnya.
+  const sesuaikanJumlah = () => {
+    const b = bab.find((x) => String(x.id) === pilihBab.value);
+    const maks = Math.max(5, Math.min(20, b ? b.jumlahSoal : 20));
+    jumlah.max = String(maks);
+    if (!(Number(jumlah.value) <= maks)) jumlah.value = String(maks);
+    labelJumlah.textContent = maks === 5 ? "Jumlah soal (5)" : `Jumlah soal (5–${maks})`;
+  };
+  pilihBab.addEventListener("change", sesuaikanJumlah);
+  sesuaikanJumlah();
   const form = el("form", { class: "form" },
     el("label", { for: "pilih-rombel", teks: "Rombel" }), pilihRombel,
     el("label", { for: "pilih-bab", teks: "Bab" }), pilihBab,
     el("label", { teks: "Tingkat kecepatan" }), tingkat,
-    el("label", { for: "jumlah-soal", teks: "Jumlah soal (5–20)" }), jumlah,
+    labelJumlah, jumlah,
     el("div", { class: "baris" }, el("button", { class: "tombol", type: "submit", teks: "Buka sesi" })));
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();

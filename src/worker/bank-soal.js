@@ -56,12 +56,7 @@ export function pasangBankSoal(app) {
     const id = Number(c.req.param("id"));
     if (!(await db.prepare("SELECT 1 FROM bab WHERE id = ?").bind(id).first())) return fail(c, 404, "Bab tidak ditemukan");
     await tutupSesiBasi(db);
-    const { results } = await db.prepare(
-      `SELECT q.id, q.teks, q.benar, q.salah1, q.salah2, q.penjelasan, q.tersembunyi,
-         (SELECT count(*) FROM sesi_soal ss WHERE ss.soal_id = q.id) AS dipakai,
-         EXISTS (SELECT 1 FROM sesi_soal ss JOIN sesi s ON s.id = ss.sesi_id WHERE ss.soal_id = q.id AND s.status != 'selesai') AS terkunci
-       FROM soal q WHERE q.bab_id = ? ORDER BY q.id`,
-    ).bind(id).all();
+    const { results } = await daftarSoalBab(db, id);
     return c.json({
       soal: results.map((q) => ({
         id: q.id, teks: q.teks, benar: q.benar, salah: [q.salah1, q.salah2], penjelasan: q.penjelasan,
@@ -157,4 +152,20 @@ async function terkunci(db, soalId) {
   return Boolean(await db.prepare(
     "SELECT 1 FROM sesi_soal ss JOIN sesi s ON s.id = ss.sesi_id WHERE ss.soal_id = ? AND s.status != 'selesai'",
   ).bind(soalId).first());
+}
+
+/** Soal satu bab beserta berapa kali keluar di sesi dan apakah sedang terkunci. */
+export function daftarSoalBab(db, babId) {
+  return db.prepare(
+    // Satu kali agregasi sesi_soal (tanpa subkueri per soal): sesi_soal tidak berindeks pada soal_id,
+    // dan baris yang dibaca dihitung ke kuota D1 harian.
+    `SELECT q.id, q.teks, q.benar, q.salah1, q.salah2, q.penjelasan, q.tersembunyi,
+       coalesce(d.n, 0) AS dipakai, coalesce(d.kunci, 0) AS terkunci
+     FROM soal q
+     LEFT JOIN (SELECT ss.soal_id, count(*) AS n, max(s.status != 'selesai') AS kunci
+                FROM sesi_soal ss JOIN sesi s ON s.id = ss.sesi_id
+                WHERE ss.soal_id IN (SELECT id FROM soal WHERE bab_id = ?1)
+                GROUP BY ss.soal_id) d ON d.soal_id = q.id
+     WHERE q.bab_id = ?1 ORDER BY q.id`,
+  ).bind(babId).all();
 }
