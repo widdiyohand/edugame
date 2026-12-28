@@ -25,3 +25,19 @@ it("pernyataan seed selalu satu baris (baris baru jadi char(10))", () => {
   expect(st[0]).not.toContain("\n");
   expect(st[0]).toContain("char(10)");
 });
+
+describe("validasi bersama (public/js/shared/soal.js)", () => {
+  it("penjelasan maks 300 karakter", async () => {
+    const { validasiSoal } = await import("../../public/js/shared/soal.js");
+    expect(validasiSoal({ teks: "a", benar: "x", salah: ["y", "z"], penjelasan: "p".repeat(301) })).toContain("penjelasan maks 300 karakter");
+    expect(validasiSoal({ teks: "a", benar: "x", salah: ["y", "z"], penjelasan: "p".repeat(300) })).toEqual([]);
+  });
+  it("pilihan kembar tanpa membedakan huruf besar-kecil", async () => {
+    const { validasiSoal } = await import("../../public/js/shared/soal.js");
+    expect(validasiSoal({ teks: "a", benar: "Pronomina", salah: ["pronomina", "z"] })).toContain("pilihan harus berbeda");
+  });
+  it("pilihan berisi spasi saja dianggap kosong", async () => {
+    const { validasiSoal } = await import("../../public/js/shared/soal.js");
+    expect(validasiSoal({ teks: "a", benar: "   ", salah: ["y", "z"] })).toContain("pilihan tidak boleh kosong");
+  });
+});
