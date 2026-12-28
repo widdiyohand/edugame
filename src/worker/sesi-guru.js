@@ -24,7 +24,9 @@ const bentuk = (s) => ({
 export function pasangSesiGuru(app) {
   app.get("/api/guru/bab", async (c) => {
     const { results } = await c.env.DB.prepare(
-      `SELECT b.id, b.nomor, b.judul, (SELECT count(*) FROM soal q WHERE q.bab_id = b.id AND q.tersembunyi = 0) AS jumlahSoal
+      `SELECT b.id, b.nomor, b.judul, (SELECT count(*) FROM soal q WHERE q.bab_id = b.id AND q.tersembunyi = 0) AS jumlahSoal,
+         (SELECT count(*) FROM soal q WHERE q.bab_id = b.id) AS jumlahSemua,
+         (SELECT count(*) FROM sesi s WHERE s.bab_id = b.id) AS jumlahSesi
        FROM bab b WHERE b.kelas = ? ORDER BY b.nomor`,
     ).bind(c.req.query("kelas") || "").all();
     return c.json({ bab: results });
