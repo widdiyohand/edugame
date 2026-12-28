@@ -1,4 +1,6 @@
-// Halaman guru: penyiapan/masuk, tab Sesi, tab Siswa.
+// Halaman guru: penyiapan/masuk, tab Sesi, tab Siswa, tab Soal.
+import { tabSoalIsi } from "./guru-soal.js";
+
 const app = document.getElementById("app");
 const banner = document.getElementById("banner");
 const tombolKeluar = document.getElementById("keluar");
@@ -143,10 +145,12 @@ function layarUtama() {
   tombolKeluar.hidden = false;
   const tabSesi = el("button", { type: "button", role: "tab", "aria-selected": String(tab === "sesi"), teks: "Sesi", onclick: () => { tab = "sesi"; layarUtama(); } });
   const tabSiswa = el("button", { type: "button", role: "tab", "aria-selected": String(tab === "siswa"), teks: "Siswa", onclick: () => { tab = "siswa"; layarUtama(); } });
+  const tabSoal = el("button", { type: "button", role: "tab", "aria-selected": String(tab === "soal"), teks: "Soal", onclick: () => { tab = "soal"; layarUtama(); } });
   const isi = el("div");
-  tampil(el("div", { class: "tab", role: "tablist" }, tabSesi, tabSiswa), isi);
+  tampil(el("div", { class: "tab", role: "tablist" }, tabSesi, tabSiswa, tabSoal), isi);
   if (tab === "sesi") tabSesiIsi(isi);
-  else tabSiswaIsi(isi);
+  else if (tab === "siswa") tabSiswaIsi(isi);
+  else tabSoalIsi(isi, { el, api, galat, konfirmasi });
 }
 
 // ---------- Tab Siswa ----------
@@ -297,7 +301,7 @@ async function formSesi(wadah) {
     return;
   }
   if (!babSiap.length) {
-    wadah.replaceChildren(el("section", { class: "panel" }, ...kepala, el("p", { class: "sub", teks: "Belum ada bab dengan soal untuk kelas ini. Halaman bank soal hadir di tahap berikutnya." })));
+    wadah.replaceChildren(el("section", { class: "panel" }, ...kepala, el("p", { class: "sub", teks: "Belum ada bab dengan minimal 5 soal untuk kelas ini. Tambahkan soal di tab Soal." })));
     return;
   }
   const pilihRombel = el("select", { class: "isian", id: "pilih-rombel" }, ...rombel.map((r) => el("option", { value: r.id, teks: `${r.nama} (${r.jumlahSiswa} siswa)` })));
