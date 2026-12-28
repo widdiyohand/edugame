@@ -63,3 +63,11 @@ a.tombol { display: inline-flex; align-items: center; justify-content: center; t
   background: var(--soft); color: var(--acc); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
 }
 .lihat-pw:focus-visible { outline: 3px solid var(--yel); outline-offset: 2px; }
+
+/* Kelola rombel */
+.kepala-rombel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 8px; }
+.kepala-rombel h2 { margin: 0; }
+.kepala-rombel .form { flex: 1 1 100%; }
+#konfirmasi-nama { width: 100%; margin: 4px 0 12px; }
+#konfirmasi-nama[hidden] { display: none; }
+#dialog-ya:disabled { opacity: .45; cursor: not-allowed; }

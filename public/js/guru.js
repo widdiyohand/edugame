@@ -48,19 +48,39 @@ function galat(e) {
 }
 banner.querySelector("button").addEventListener("click", () => { banner.hidden = true; });
 
-function konfirmasi(teks, label = "Ya") {
+/**
+ * Dialog konfirmasi. Dengan `cocok`, guru harus mengetik teks itu dulu (huruf besar-kecil dan spasi
+ * tidak dihitung); hasilnya teks yang diketik. Tanpa `cocok`, hasilnya true. Batal → false.
+ */
+function konfirmasi(teks, label = "Ya", cocok = null) {
   const d = document.getElementById("dialog");
   document.getElementById("dialog-teks").textContent = teks;
   const ya = document.getElementById("dialog-ya");
   const batal = document.getElementById("dialog-batal");
+  const ketik = document.getElementById("konfirmasi-nama");
+  const sama = () => rapikanNama(ketik.value).toLowerCase() === rapikanNama(cocok).toLowerCase();
   ya.textContent = label;
+  ketik.value = "";
+  ketik.hidden = cocok === null;
+  ya.disabled = cocok !== null;
+  ketik.oninput = () => { ya.disabled = !sama(); };
+  ketik.onkeydown = (ev) => { if (ev.key === "Enter" && !ya.disabled) ya.click(); };
   d.hidden = false;
-  ya.focus();
+  (cocok === null ? ya : ketik).focus();
   return new Promise((selesai) => {
-    const tutup = (hasil) => { d.hidden = true; ya.onclick = batal.onclick = null; selesai(hasil); };
-    ya.onclick = () => tutup(true);
+    const tutup = (hasil) => {
+      d.hidden = true;
+      ya.onclick = batal.onclick = ketik.oninput = ketik.onkeydown = null;
+      ya.disabled = false;
+      selesai(hasil);
+    };
+    ya.onclick = () => tutup(cocok === null ? true : ketik.value);
     batal.onclick = () => tutup(false);
   });
+}
+
+function rapikanNama(v) {
+  return String(v ?? "").replace(/\s+/g, " ").trim();
 }
 
 function tampil(...isi) {
@@ -198,11 +218,56 @@ async function detailRombel(wadah, rombel, wadahTab) {
     return el("tr", {}, tdNama, el("td", {}, lencana(s)), el("td", { class: "aksi" }, ubah, reset, hapus));
   });
   wadah.replaceChildren(el("section", { class: "panel" },
-    el("h2", { teks: `${rombel.nama} · Kelas ${rombel.kelas}` }),
+    kepalaRombel(rombel, wadahTab),
     formTempel,
     siswa.length
       ? el("table", { id: "tabel-siswa" }, el("thead", {}, el("tr", {}, el("th", { teks: "Nama" }), el("th", { teks: "PIN" }), el("th", { teks: "" }))), el("tbody", {}, ...baris))
       : el("p", { class: "sub", teks: "Belum ada siswa. Tempel daftar nama di atas." })));
+}
+
+// Judul rombel terpilih dengan tombol Ubah dan Hapus rombel.
+function kepalaRombel(rombel, wadahTab) {
+  const kepala = el("div", { class: "kepala-rombel" });
+  const biasa = () => kepala.replaceChildren(
+    el("h2", { teks: `${rombel.nama} · Kelas ${rombel.kelas}` }),
+    el("div", { class: "baris" },
+      el("button", { type: "button", class: "tombol kedua kecil", id: "ubah-rombel", teks: "Ubah", onclick: () => kepala.replaceChildren(formUbahRombel(rombel, wadahTab, biasa)) }),
+      el("button", { type: "button", class: "tombol bahaya kecil", id: "hapus-rombel", teks: "Hapus rombel", onclick: () => hapusRombel(rombel, wadahTab) })));
+  biasa();
+  return kepala;
+}
+
+function formUbahRombel(rombel, wadahTab, batal) {
+  const nama = el("input", { class: "isian", id: "nama-rombel-ubah", value: rombel.nama, "aria-label": "Nama rombel" });
+  const kelas = el("select", { class: "isian", id: "kelas-rombel-ubah", "aria-label": "Kelas", disabled: rombel.sesiAktif },
+    ...["X", "XI", "XII"].map((k) => el("option", { value: k, teks: "Kelas " + k, selected: k === rombel.kelas })));
+  const form = el("form", { class: "form" },
+    el("div", { class: "baris" }, nama, kelas),
+    rombel.sesiAktif && el("p", { class: "sub", teks: "Kelas tidak bisa diubah selama rombel ini punya sesi yang belum ditutup." }),
+    el("div", { class: "baris" },
+      el("button", { class: "tombol kecil", type: "submit", id: "simpan-rombel", teks: "Simpan" }),
+      el("button", { class: "tombol kedua kecil", type: "button", id: "batal-rombel", teks: "Batal", onclick: batal })));
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const isi = { nama: nama.value };
+    if (kelas.value !== rombel.kelas) isi.kelas = kelas.value;
+    try { await api("PATCH", `/api/guru/rombel/${rombel.id}`, isi); tabSiswaIsi(wadahTab); } catch (e) { galat(e); }
+  });
+  setTimeout(() => nama.focus());
+  return form;
+}
+
+async function hapusRombel(rombel, wadahTab) {
+  if (rombel.sesiAktif) return galat({ error: "Rombel ini punya sesi yang belum ditutup. Tutup sesinya dulu." });
+  const jawab = rombel.jumlahSesi > 0
+    ? await konfirmasi(`Hapus ${rombel.nama}? ${rombel.jumlahSiswa} siswa dan ${rombel.jumlahSesi} sesi beserta poin dan riwayatnya ikut terhapus. Ketik nama rombel untuk melanjutkan.`, "Hapus", rombel.nama)
+    : await konfirmasi(`Hapus ${rombel.nama} beserta ${rombel.jumlahSiswa} siswa?`, "Hapus");
+  if (jawab === false) return;
+  try {
+    await api("DELETE", `/api/guru/rombel/${rombel.id}`, typeof jawab === "string" ? { konfirmasi: jawab } : {});
+    rombelTerpilih = null;
+    tabSiswaIsi(wadahTab);
+  } catch (e) { galat(e); }
 }
 
 // ---------- Tab Sesi ----------
