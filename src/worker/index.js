@@ -3,6 +3,7 @@ import { fail, now } from "./http.js";
 import { pasangGuruAuth } from "./guru-auth.js";
 import { pasangRombel } from "./rombel.js";
 import { pasangSesiGuru } from "./sesi-guru.js";
+import { pasangBankSoal } from "./bank-soal.js";
 import { pasangSesiSiswa } from "./sesi-siswa.js";
 import { pasangMain } from "./main.js";
 
@@ -13,6 +14,7 @@ app.get("/api/ping", (c) => c.json({ ok: true, waktu: now() }));
 pasangGuruAuth(app); // rute publik guru, lalu penjaga /api/guru/*
 pasangRombel(app);
 pasangSesiGuru(app);
+pasangBankSoal(app);
 pasangSesiSiswa(app);
 pasangMain(app);
 

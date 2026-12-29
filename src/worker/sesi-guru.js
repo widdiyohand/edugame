@@ -24,7 +24,9 @@ const bentuk = (s) => ({
 export function pasangSesiGuru(app) {
   app.get("/api/guru/bab", async (c) => {
     const { results } = await c.env.DB.prepare(
-      `SELECT b.id, b.nomor, b.judul, (SELECT count(*) FROM soal q WHERE q.bab_id = b.id AND q.tersembunyi = 0) AS jumlahSoal
+      `SELECT b.id, b.nomor, b.judul, (SELECT count(*) FROM soal q WHERE q.bab_id = b.id AND q.tersembunyi = 0) AS jumlahSoal,
+         (SELECT count(*) FROM soal q WHERE q.bab_id = b.id) AS jumlahSemua,
+         (SELECT count(*) FROM sesi s WHERE s.bab_id = b.id) AS jumlahSesi
        FROM bab b WHERE b.kelas = ? ORDER BY b.nomor`,
     ).bind(c.req.query("kelas") || "").all();
     return c.json({ bab: results });
@@ -41,7 +43,10 @@ export function pasangSesiGuru(app) {
     if (!rombel || !bab) return fail(c, 404, "Rombel atau bab tidak ditemukan");
     if (rombel.kelas !== bab.kelas) return fail(c, 400, "Bab tidak sesuai dengan kelas rombel");
     const { results: soal } = await db.prepare("SELECT id FROM soal WHERE bab_id = ? AND tersembunyi = 0 ORDER BY random() LIMIT ?").bind(bab.id, n).all();
-    if (soal.length < n) return fail(c, 400, "Soal di bab ini belum cukup");
+    if (soal.length < n) {
+      const ada = soal.length;
+      return fail(c, 400, `Bab ini baru punya ${ada} soal yang tampak. ` + (ada < 5 ? "Sesi butuh minimal 5." : `Pilih paling banyak ${ada}.`));
+    }
     const kode = await buatKodeUnik(db);
     const r = await db
       .prepare("INSERT INTO sesi (kode, rombel_id, bab_id, tingkat, jumlah_soal, status, dibuka_at) VALUES (?, ?, ?, ?, ?, 'lobi', ?)")

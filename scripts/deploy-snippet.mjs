@@ -129,9 +129,16 @@ if (cmd === "session") {
     await q("INSERT INTO _migrasi (nama) VALUES (?)", [nama]);
     dijalankan.push(nama);
   }
-  const seed = ${seed ? `await buka(${J(gz(seed))})` : "null"};
-  if (seed) await q(seed);
-  return { dijalankan, seed: Boolean(seed) };
+  // Seed awal hanya sekali: setelah itu bank soal milik guru (bisa diubah/dihapus di tab Soal).
+  // Database yang sudah berisi bab sebelum penanda ini ada dianggap sudah di-seed.
+  let seedJalan = false;
+  if (!sudah.has("seed-awal")) {
+    const adaBab = (await q("SELECT count(*) AS n FROM bab")).result[0].results[0].n > 0;
+    const seed = ${seed ? `await buka(${J(gz(seed))})` : "null"};
+    if (seed && !adaBab) { await q(seed); seedJalan = true; }
+    if (seed || adaBab) await q("INSERT INTO _migrasi (nama) VALUES (?)", ["seed-awal"]);
+  }
+  return { dijalankan, seed: seedJalan };
 }`);
 } else {
   console.error("perintah: session | bucket <i> | script --d1 <id> --jwt <jwt> [--setup-code <kode>] | d1 <dbId>");

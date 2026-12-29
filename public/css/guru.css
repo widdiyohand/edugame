@@ -63,3 +63,44 @@ a.tombol { display: inline-flex; align-items: center; justify-content: center; t
   background: var(--soft); color: var(--acc); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
 }
 .lihat-pw:focus-visible { outline: 3px solid var(--yel); outline-offset: 2px; }
+
+/* Kelola rombel */
+.kepala-rombel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 8px; }
+.kepala-rombel h2 { margin: 0; }
+.kepala-rombel .form { flex: 1 1 100%; }
+#konfirmasi-nama { width: 100%; margin: 4px 0 12px; }
+#konfirmasi-nama[hidden] { display: none; }
+#dialog-ya:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Tab Soal */
+#dialog-teks { white-space: pre-line; }
+.bab-item { text-align: left; background: var(--soft); border-radius: 16px; padding: 12px 14px; border: 3px solid transparent; color: var(--ink); min-height: 72px; }
+.bab-item[aria-pressed="true"] { border-color: var(--org); background: #fff3e6; }
+.bab-item b { display: block; font-size: 17px; }
+.bab-item span { font-size: 14px; }
+.isian.nomor { flex: 0 0 84px; width: 84px; }
+.daftar-soal { display: grid; gap: 10px; margin-top: 12px; }
+.soal-item { border: 2px solid var(--soft); border-radius: 16px; padding: 12px 14px; background: #fff; }
+.soal-item.tersembunyi { background: #f6f5fb; }
+.soal-item.tersembunyi .teks-soal, .soal-item.tersembunyi .pilihan-soal { opacity: .6; }
+.soal-item.terkunci { border-color: #f3c97a; }
+.teks-soal { margin: 0 0 6px; font-weight: 600; white-space: pre-line; }
+.pilihan-soal { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 6px; }
+.pilihan-soal .benar { color: #157a3a; font-weight: 700; }
+.pilihan-soal .salah { color: #7a6f8c; }
+.penjelasan-soal { margin: 0 0 6px; font-size: 14px; color: #5b5470; }
+.meta-soal { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 0 0 8px; font-size: 14px; color: #5b5470; }
+.aksi-soal button { background: #eef0ff; color: #1d4ed8; border-radius: 10px; padding: 8px 12px; font-weight: 700; }
+.aksi-soal button.hapus { color: #c62828; }
+.aksi-soal button:disabled { opacity: .45; cursor: not-allowed; }
+.form-soal { border: 3px solid var(--org); border-radius: 16px; padding: 14px; margin-top: 12px; background: #fffaf3; }
+.form-soal h3 { margin: 0; }
+.kolom-soal { display: grid; gap: 4px; }
+.label-hitung { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.hitung { font-size: 13px; color: #7a6f8c; font-variant-numeric: tabular-nums; }
+.hitung.lewat { color: #c62828; font-weight: 700; }
+.kisi-jawaban { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.galat-soal { margin: 0; padding: 10px 12px; border-radius: 12px; background: #fde8e8; color: #9b1c1c; font-weight: 600; }
+.galat-soal[hidden] { display: none; }
+.soal-item:has(> .form-soal) { border: 0; padding: 0; background: none; }
+.soal-item > .form-soal { margin-top: 0; }

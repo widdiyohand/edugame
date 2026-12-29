@@ -30,7 +30,7 @@ it("daftar rombel menghitung siswa", async () => {
   const { h, id } = await siap();
   await api("POST", `/api/guru/rombel/${id}/siswa`, { teks: "Budi\nSiti" }, h);
   const b = await (await api("GET", "/api/guru/rombel", null, h)).json();
-  expect(b.rombel).toEqual([{ id, nama: "X TKJ 1", kelas: "X", jumlahSiswa: 2 }]);
+  expect(b.rombel).toEqual([{ id, nama: "X TKJ 1", kelas: "X", jumlahSiswa: 2, jumlahSesi: 0, sesiAktif: false }]);
 });
 
 it("tempel nama: tambah dan lewati yang sudah ada", async () => {
@@ -73,4 +73,77 @@ it("tempel ulang dengan huruf besar-kecil berbeda tidak menggandakan siswa", asy
   await api("POST", `/api/guru/rombel/${id}/siswa`, { teks: "Budi Santoso" }, h);
   const r = await api("POST", `/api/guru/rombel/${id}/siswa`, { teks: "BUDI SANTOSO" }, h);
   expect(await r.json()).toEqual({ ditambah: 0, dilewati: 1 });
+});
+
+// --- ubah & hapus rombel (bank-soal-rombel Task 2) ---
+import { kelasUji, masukSiswa } from "./helpers.js";
+
+const tutup = (sesiId) => env.DB.prepare("UPDATE sesi SET status='selesai', ditutup_at=? WHERE id=?").bind(Date.now(), sesiId).run();
+const hitung = async (sql, ...p) => (await env.DB.prepare(sql).bind(...p).first()).n;
+
+it("ubah nama rombel; nama kembar → 409", async () => {
+  const k = await kelasUji();
+  expect((await api("PATCH", `/api/guru/rombel/${k.xa}`, { nama: "X A Baru" }, k.h)).status).toBe(200);
+  expect((await env.DB.prepare("SELECT nama FROM rombel WHERE id=?").bind(k.xa).first()).nama).toBe("X A Baru");
+  const r = await api("PATCH", `/api/guru/rombel/${k.xa}`, { nama: "X B" }, k.h);
+  expect(r.status).toBe(409);
+  expect((await r.json()).error).toBe("Rombel sudah ada");
+  expect((await api("PATCH", "/api/guru/rombel/9999", { nama: "Q" }, k.h)).status).toBe(404);
+  expect((await api("PATCH", `/api/guru/rombel/${k.xa}`, { nama: "  " }, k.h)).status).toBe(400);
+});
+
+it("ubah kelas ditolak selama sesi belum ditutup", async () => {
+  const k = await kelasUji();
+  const r = await api("PATCH", `/api/guru/rombel/${k.xa}`, { kelas: "XI" }, k.h);
+  expect(r.status).toBe(409);
+  expect((await r.json()).error).toBe("Kelas tidak bisa diubah selama rombel ini punya sesi yang belum ditutup");
+  await tutup(k.sesiId);
+  expect((await api("PATCH", `/api/guru/rombel/${k.xa}`, { kelas: "XI" }, k.h)).status).toBe(200);
+  expect((await api("PATCH", `/api/guru/rombel/${k.xa}`, { kelas: "XIII" }, k.h)).status).toBe(400);
+});
+
+it("daftar rombel memuat jumlahSesi dan sesiAktif", async () => {
+  const k = await kelasUji();
+  const { rombel } = await (await api("GET", "/api/guru/rombel", null, k.h)).json();
+  const xa = rombel.find((r) => r.id === k.xa);
+  const xb = rombel.find((r) => r.id === k.xb);
+  expect(xa).toMatchObject({ jumlahSesi: 1, sesiAktif: true });
+  expect(xb).toMatchObject({ jumlahSesi: 0, sesiAktif: false });
+});
+
+it("hapus rombel: sesi terbuka → 409; punya sesi tanpa konfirmasi → 400; konfirmasi longgar → 200 dan riwayatnya hilang", async () => {
+  const k = await kelasUji();
+  const budi = await masukSiswa(k.sesiId, k.budi);
+  let r = await api("DELETE", `/api/guru/rombel/${k.xa}`, {}, k.h);
+  expect(r.status).toBe(409);
+  expect((await r.json()).error).toBe("Rombel ini punya sesi yang belum ditutup. Tutup sesinya dulu.");
+  await tutup(k.sesiId);
+  r = await api("DELETE", `/api/guru/rombel/${k.xa}`, {}, k.h);
+  expect(r.status).toBe(400);
+  expect((await r.json()).error).toBe("Ketik nama rombel untuk menghapus");
+  expect((await api("DELETE", `/api/guru/rombel/${k.xa}`, { konfirmasi: "X B" }, k.h)).status).toBe(400);
+  expect((await api("DELETE", `/api/guru/rombel/${k.xa}`, { konfirmasi: "  x a " }, k.h)).status).toBe(200);
+  expect(await hitung("SELECT count(*) n FROM rombel WHERE id=?", k.xa)).toBe(0);
+  expect(await hitung("SELECT count(*) n FROM siswa WHERE rombel_id=?", k.xa)).toBe(0);
+  expect(await hitung("SELECT count(*) n FROM sesi WHERE rombel_id=?", k.xa)).toBe(0);
+  expect(await hitung("SELECT count(*) n FROM sesi_soal WHERE sesi_id=?", k.sesiId)).toBe(0);
+  expect(await hitung("SELECT count(*) n FROM peserta WHERE sesi_id=?", k.sesiId)).toBe(0);
+  expect(await hitung("SELECT count(*) n FROM siswa_token WHERE siswa_id=?", k.budi)).toBe(0);
+  expect(await hitung("SELECT count(*) n FROM siswa WHERE id=?", k.ani)).toBe(1);
+  expect(await hitung("SELECT count(*) n FROM rombel WHERE id=?", k.xb)).toBe(1);
+  // HP Budi yang masih memegang token lama mendapat 401, bukan 500.
+  expect((await api("GET", `/api/sesi/${k.sesiId}/status`, null, budi)).status).toBe(401);
+});
+
+it("rombel tanpa sesi dihapus tanpa konfirmasi; tak dikenal → 404", async () => {
+  const k = await kelasUji();
+  expect((await api("DELETE", `/api/guru/rombel/${k.xb}`, null, k.h)).status).toBe(200);
+  expect(await hitung("SELECT count(*) n FROM siswa WHERE id=?", k.ani)).toBe(0);
+  expect((await api("DELETE", "/api/guru/rombel/9999", null, k.h)).status).toBe(404);
+});
+
+it("sesi basi (>12 jam) tidak menghalangi ubah kelas", async () => {
+  const k = await kelasUji();
+  await env.DB.prepare("UPDATE sesi SET dibuka_at = dibuka_at - 13*3600*1000 WHERE id=?").bind(k.sesiId).run();
+  expect((await api("PATCH", `/api/guru/rombel/${k.xa}`, { kelas: "XI" }, k.h)).status).toBe(200);
 });
